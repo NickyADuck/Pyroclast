@@ -1,0 +1,33 @@
+name: Sync PR 90 branch
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        required: true
+      sha256:
+        required: true
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Replace branch with rebased commit
+        env:
+          URL: ${{ inputs.url }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          git fetch https://github.com/AlienTekOrigin/Pyroclast.git main
+          git checkout -B muse-glimmer-local-optimizations FETCH_HEAD
+          curl -fsSL "$URL" -o /tmp/pr90.bundle
+          echo "$SHA256  /tmp/pr90.bundle" | sha256sum -c -
+          git fetch /tmp/pr90.bundle refs/heads/pr90-rebase-064:refs/heads/pr90-rebase-064
+          git checkout -B muse-glimmer-local-optimizations pr90-rebase-064
+          git log -1 --format='%H %s'
+          git push --force origin refs/heads/muse-glimmer-local-optimizations:refs/heads/muse-glimmer-local-optimizations
