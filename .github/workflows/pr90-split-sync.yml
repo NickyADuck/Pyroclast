@@ -1,0 +1,36 @@
+name: Sync PR 90 split branches
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        required: true
+      sha256:
+        required: true
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Fetch, verify and push branches
+        env:
+          URL: ${{ inputs.url }}
+          SHA256: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          curl -fsSL "$URL" -o /tmp/pr90.bundle
+          echo "$SHA256  /tmp/pr90.bundle" | sha256sum -c -
+          git bundle verify /tmp/pr90.bundle
+          git fetch /tmp/pr90.bundle 'refs/heads/*:refs/remotes/bundle/*'
+          git push origin \
+            refs/remotes/bundle/pr90-lora-065:refs/heads/pr90/lora-065 \
+            refs/remotes/bundle/pr90-eyes-065:refs/heads/pr90/eyes-065 \
+            refs/remotes/bundle/pr90-sampling-065:refs/heads/pr90/sampling-065 \
+            refs/remotes/bundle/pr90-ora-065:refs/heads/pr90/ora-065 \
+            refs/remotes/bundle/pr90-copies-065:refs/heads/pr90/copies-065
+          git ls-remote origin 'refs/heads/pr90/*'
